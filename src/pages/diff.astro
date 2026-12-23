@@ -1,9 +1,8 @@
 ---
+import DiffExplorer from "../components/DiffExplorer.vue";
 import DiffForm from "../components/DiffForm.astro";
 import Layout from "../layouts/Layout.astro";
 import { loadDiffPage } from "../libs/diff-page";
-
-import DiffExplorer from "../components/DiffExplorer.vue";
 
 const page = await loadDiffPage(Astro.url.searchParams);
 

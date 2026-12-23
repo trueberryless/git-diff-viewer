@@ -32,3 +32,9 @@ pnpm dev
 ```
 
 Set a `GITHUB_TOKEN` in a `.env` file to raise the GitHub API rate limit.
+
+## License
+
+Licensed under the MIT license, Copyright © trueberryless.
+
+See [LICENSE](https://github.com/trueberryless/git-diff-viewer/blob/main/LICENSE) for more information.
