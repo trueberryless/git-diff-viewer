@@ -37,10 +37,13 @@ async function toggleCommitDiff() {
 
   try {
     const [oldContent, newContent] = await Promise.all([
-      commit.parentSha ? fetchRawFile(repo, commit.parentSha, file) : "",
+      commit.parentSha ? fetchRawFile(repo, commit.parentSha, file) : undefined,
       fetchRawFile(repo, commit.sha, file),
     ]);
-    versions.value = { newContent, oldContent };
+    versions.value = {
+      newContent: newContent ?? "",
+      oldContent: oldContent ?? "",
+    };
   } catch (e) {
     error.value = getErrorMessage(e);
   }

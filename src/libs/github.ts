@@ -33,16 +33,18 @@ export async function getFileHistory({
     );
   }
 
-  const [oldContent, newContent] = await Promise.all([
-    baseCommit ? fetchRawFile(repo, baseCommit.sha, file) : "",
+  const [baseContent, headContent] = await Promise.all([
+    baseCommit ? fetchRawFile(repo, baseCommit.sha, file) : undefined,
     headCommit ? fetchRawFile(repo, headCommit.sha, file) : undefined,
   ]);
+  const oldContent = baseContent ?? "";
 
   return {
     baseCommit,
     commits,
+    hasBaseVersion: baseContent !== undefined,
     hasMoreCommits: commits.length === MAX_COMMITS,
-    newContent: newContent ?? oldContent,
+    newContent: headCommit ? (headContent ?? "") : oldContent,
     oldContent,
   };
 }
@@ -117,6 +119,7 @@ function githubCommitToCommit(
 export interface FileHistory {
   baseCommit: Commit | undefined;
   commits: Commit[];
+  hasBaseVersion: boolean;
   hasMoreCommits: boolean;
   newContent: string;
   oldContent: string;
