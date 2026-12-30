@@ -21,9 +21,13 @@ function createCommit(sha: string) {
   };
 }
 
-function stubGitHub({ base, baseContent }: StubOptions) {
-  vi.stubGlobal("fetch", async (input: string) => {
+function stubGitHub({ base, baseContent, isPrivate = false }: StubOptions) {
+  const fetch = vi.fn(async (input: string) => {
     const url = new URL(input);
+
+    if (url.pathname === "/repos/owner/name") {
+      return Response.json({ private: isPrivate });
+    }
 
     if (url.hostname === "api.github.com") {
       const isBase = url.searchParams.has("until");
@@ -37,11 +41,24 @@ function stubGitHub({ base, baseContent }: StubOptions) {
       ? new Response("", { status: 404 })
       : new Response(baseContent);
   });
+  vi.stubGlobal("fetch", fetch);
+
+  return fetch;
 }
 
 describe("getFileHistory", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
+  });
+
+  it("refuses a private repository before loading anything from it", async () => {
+    const fetch = stubGitHub({ base: ["base"], isPrivate: true });
+
+    await expect(getFileHistory(PARAMS)).rejects.toMatchObject({
+      message: expect.stringContaining("could not be found"),
+      status: 404,
+    });
+    expect(fetch).toHaveBeenCalledTimes(1);
   });
 
   it("reports an earlier version of the file, even an empty one", async () => {
@@ -76,4 +93,5 @@ describe("getFileHistory", () => {
 interface StubOptions {
   base: string[];
   baseContent?: string;
+  isPrivate?: boolean;
 }
