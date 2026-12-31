@@ -16,16 +16,22 @@ export function useFileDiff(source: MaybeRefOrGetter<FileVersions>) {
 
   const diffFile = computed(() => {
     const { file, newContent, oldContent } = toValue(source);
-    return createDiffFile(file, oldContent, newContent, patch.value);
+    return patch.value === undefined
+      ? undefined
+      : createDiffFile(file, oldContent, newContent, patch.value);
   });
 
   const hasChanges = computed(
-    () => diffFile.value.additionLength + diffFile.value.deletionLength > 0
+    () =>
+      !!diffFile.value &&
+      diffFile.value.additionLength + diffFile.value.deletionLength > 0
   );
 
   const addedText = computed(() => {
     const { newContent, oldContent } = toValue(source);
-    return getAddedText(oldContent, newContent);
+    return patch.value === undefined
+      ? ""
+      : getAddedText(oldContent, newContent);
   });
 
   const fileLines = computed(() => {

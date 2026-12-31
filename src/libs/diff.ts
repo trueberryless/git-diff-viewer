@@ -1,6 +1,7 @@
 import { createTwoFilesPatch, structuredPatch } from "diff";
 
 const ADDED_BLOCKS_SEPARATOR = "\n\n";
+const DIFF_TIMEOUT_MS = 2000;
 const FILE_LANG_ALIASES = new Map([
   ["astro", "html"],
   ["mdx", "markdown"],
@@ -14,15 +15,25 @@ export function createFilePatch(
   oldContent: string,
   newContent: string
 ) {
-  return createTwoFilesPatch(`a/${file}`, `b/${file}`, oldContent, newContent);
+  return createTwoFilesPatch(
+    `a/${file}`,
+    `b/${file}`,
+    oldContent,
+    newContent,
+    undefined,
+    undefined,
+    { timeout: DIFF_TIMEOUT_MS }
+  );
 }
 
 export function getAddedText(oldContent: string, newContent: string) {
-  const { hunks } = structuredPatch("", "", oldContent, newContent, "", "", {
+  const patch = structuredPatch("", "", oldContent, newContent, "", "", {
     context: 0,
+    timeout: DIFF_TIMEOUT_MS,
   });
+  if (!patch) return "";
 
-  return hunks
+  return patch.hunks
     .map(({ lines }) =>
       lines
         .filter((line) => line.startsWith("+"))

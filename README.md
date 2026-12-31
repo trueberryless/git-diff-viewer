@@ -31,7 +31,7 @@ pnpm install
 pnpm dev
 ```
 
-Set a `GITHUB_TOKEN` in a `.env` file to raise the GitHub API rate limit.
+Set a `GITHUB_TOKEN` in a `.env` file to raise the GitHub API rate limit. The token should only have access to public repositories, e.g. a fine-grained token with public repository access only.
 
 ## License
 

@@ -14,6 +14,8 @@ export async function getFileHistory({
   repo,
   sinceTimestamp,
 }: DiffParams): Promise<FileHistory> {
+  await validatePublicRepo(repo);
+
   const [baseCommits, commits] = await Promise.all([
     fetchCommits(repo, { path: file, per_page: "1", until: sinceTimestamp }),
     fetchCommits(repo, {
@@ -33,18 +35,33 @@ export async function getFileHistory({
     );
   }
 
-  const [oldContent, newContent] = await Promise.all([
-    baseCommit ? fetchRawFile(repo, baseCommit.sha, file) : "",
+  const [baseContent, headContent] = await Promise.all([
+    baseCommit ? fetchRawFile(repo, baseCommit.sha, file) : undefined,
     headCommit ? fetchRawFile(repo, headCommit.sha, file) : undefined,
   ]);
+  const oldContent = baseContent ?? "";
 
   return {
     baseCommit,
     commits,
+    hasBaseVersion: baseContent !== undefined,
     hasMoreCommits: commits.length === MAX_COMMITS,
-    newContent: newContent ?? oldContent,
+    newContent: headCommit ? (headContent ?? "") : oldContent,
     oldContent,
   };
+}
+
+// The token may be able to read private repositories, which visitors must not see.
+async function validatePublicRepo(repo: string) {
+  const response = await fetch(`${GITHUB_API_URL}/repos/${repo}`, {
+    headers: getGitHubHeaders(),
+  });
+
+  if (!response.ok) throwGitHubResponseError(response, repo);
+
+  const { private: isPrivate } = (await response.json()) as GitHubRepo;
+
+  if (isPrivate !== false) throwRepoNotFoundError(repo);
 }
 
 async function fetchCommits(repo: string, query: Record<string, string>) {
@@ -71,12 +88,7 @@ function getGitHubHeaders() {
 }
 
 function throwGitHubResponseError(response: Response, repo: string): never {
-  if (response.status === 404) {
-    throwGitHubError(
-      `The repository ${repo} could not be found. Make sure it exists and is public.`,
-      404
-    );
-  }
+  if (response.status === 404) throwRepoNotFoundError(repo);
 
   if (isRateLimited(response)) {
     throwGitHubError(
@@ -88,6 +100,13 @@ function throwGitHubResponseError(response: Response, repo: string): never {
   throwGitHubError(
     `The GitHub API responded with an unexpected error (${response.status} ${response.statusText}).`,
     502
+  );
+}
+
+function throwRepoNotFoundError(repo: string): never {
+  throwGitHubError(
+    `The repository ${repo} could not be found. Make sure it exists and is public.`,
+    404
   );
 }
 
@@ -117,9 +136,14 @@ function githubCommitToCommit(
 export interface FileHistory {
   baseCommit: Commit | undefined;
   commits: Commit[];
+  hasBaseVersion: boolean;
   hasMoreCommits: boolean;
   newContent: string;
   oldContent: string;
+}
+
+interface GitHubRepo {
+  private: boolean;
 }
 
 interface GitHubCommit {

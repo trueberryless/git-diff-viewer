@@ -29,7 +29,7 @@ const { addedText, diffFile, fileLines, hasChanges, patch } = useFileDiff(
 const { copy, getCopyLabel } = useClipboard();
 
 const isExpanded = ref(false);
-const canExpand = computed(() => diffFile.value.hasSomeLineCollapsed);
+const canExpand = computed(() => diffFile.value?.hasSomeLineCollapsed);
 const diffViewMode = computed(() =>
   viewMode === "split" ? DiffModeEnum.Split : DiffModeEnum.Unified
 );
@@ -39,9 +39,9 @@ watch(diffFile, () => (isExpanded.value = false));
 function toggleExpandedLines() {
   for (const mode of ["split", "unified"] as const) {
     if (isExpanded.value) {
-      diffFile.value.onAllCollapse(mode);
+      diffFile.value?.onAllCollapse(mode);
     } else {
-      diffFile.value.onAllExpand(mode);
+      diffFile.value?.onAllExpand(mode);
     }
   }
 
@@ -72,7 +72,7 @@ function copyDiffSelection(event: ClipboardEvent) {
 <template>
   <div class="file-diff" @copy="copyDiffSelection">
     <div class="file-diff-header">
-      <span class="stats">
+      <span v-if="diffFile" class="stats">
         <span class="additions">+{{ diffFile.additionLength }}</span>
         <span class="deletions">−{{ diffFile.deletionLength }}</span>
       </span>
@@ -89,6 +89,7 @@ function copyDiffSelection(event: ClipboardEvent) {
           {{ getCopyLabel("additions", "Copy additions") }}
         </button>
         <button
+          v-if="patch"
           type="button"
           title="Copy the changes as a unified diff"
           @click="copy('patch', patch)"
@@ -104,8 +105,12 @@ function copyDiffSelection(event: ClipboardEvent) {
         </button>
       </div>
     </div>
+    <p v-if="!diffFile" class="empty">
+      These versions differ too much to compare here. Compare them on GitHub
+      instead.
+    </p>
     <DiffView
-      v-if="hasChanges"
+      v-else-if="hasChanges"
       :diff-file="diffFile"
       :diff-view-mode="diffViewMode"
       :diff-view-theme="colorScheme"

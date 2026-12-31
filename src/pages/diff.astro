@@ -39,6 +39,12 @@ const editUrl = `/${Astro.url.search}`;
         <a href={editUrl}>Edit query</a>
       </p>
     </div>
+    {!page.history.hasBaseVersion && page.history.commits.length > 0 && (
+      <p class="gdv-note">
+        There is no version of this file before {page.params.since}, so all of
+        it shows as added. It may be new, or it was renamed or moved since then.
+      </p>
+    )}
     {page.history.commits.length > 0 ? (
       <DiffExplorer
         client:only="vue"
@@ -93,6 +99,7 @@ const editUrl = `/${Astro.url.search}`;
     color: var(--gdv-muted);
   }
 
+  .gdv-note,
   .gdv-loading,
   .gdv-empty {
     margin-block: 1.5rem;
